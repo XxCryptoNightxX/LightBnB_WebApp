@@ -8,6 +8,12 @@ Build a vacation-rental app where guests can find, book, and review stays. Start
 
 [Run locally](#run-locally) · [Build it step by step](#build-it-step-by-step) · [Test your work](#test-your-work)
 
+## Case study
+
+[![Open the live LightBnB demo. Search for Tofino, book Cedarline Cabin, and see the reservation in My trips.](docs/lightbnb-walkthrough.gif)](https://xxcryptonightxx.github.io/XxCryptoNightxX/lightbnb/)
+
+I replaced the starter’s JSON data with PostgreSQL tables for listings, reservations, and reviews. Search combines location, price, rating, and dates, and the booking flow checks for overlapping reservations. The browser demo lets visitors try a sample booking with a demo guest account.
+
 ## Run locally
 
 You need Node.js 24+ and a running PostgreSQL server. Use a local role that can create a database and its tables. Replace `lightbnb` in the commands with your own role if needed.
