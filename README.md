@@ -27,7 +27,7 @@ npm run db:setup
 npm start
 ```
 
-Open [LightBnB on port 3007](http://127.0.0.1:3007/). The seed adds three stays and can be run again without duplicating them. Create an account in the browser to host or book.
+Open [LightBnB on port 3007](http://127.0.0.1:3007/). The demo has 11 stays across Canada. If you already have a database, run `npm run db:setup` to add the new listings alongside existing records. Create an account in the browser to host or book.
 
 ## Build it step by step
 
@@ -105,3 +105,18 @@ This guide reconstructs the coursework from the official starter and the shared 
 - [Natalia Yuzhakova’s LightBnB coursework](https://github.com/yuzhakova/LightBnB)
 - [Ian Dodds’s LightBnB coursework](https://github.com/imdodds/LightBnB)
 - [Andy Lindsay’s Web Immersive lectures](https://github.com/andydlindsay/lectures#web-immersive-lectures), especially Week 5 SQL and database design
+
+## Listing photos
+
+The sample homes and their descriptions are fictional. The new listing photos are illustrative and served with the app under the [Unsplash License](https://unsplash.com/license).
+
+| Destination | Photo credit |
+| --- | --- |
+| Tofino | [Karsten Winegeart](https://unsplash.com/photos/a-frame-cabin-in-the-woods-surrounded-by-tall-trees-bQcCWnVGnXY) |
+| Kelowna | [Vasilis Karkalas](https://unsplash.com/photos/a-cabin-sits-on-the-shore-of-a-lake-surrounded-by-trees-QCsgrFMEIjQ) |
+| Montreal | [Kai Damm-Jonas](https://unsplash.com/photos/loft-interior-with-exposed-brick-walls-and-modern-furniture-8o6Z2j1XX6U) |
+| Quebec City | [Annie Spratt](https://unsplash.com/photos/cozy-living-room-with-loft-and-large-window-ac5ksdFJa0U) |
+| Vancouver | [Nha Chill](https://unsplash.com/photos/a-bright-and-airy-living-room-with-modern-decor-ZuHIek5xn_I) |
+| Toronto | [Jake Goossen](https://unsplash.com/photos/a-living-room-with-a-large-window-MM7nD2FjI3U) |
+| Ottawa | [Sichen Xiang](https://unsplash.com/photos/a-room-with-a-table-and-a-potted-plant-lycf3rBFN3Q) |
+| St. John's | [Zuoranyi](https://unsplash.com/photos/bright-living-room-with-large-windows-overlooking-street-5WR0q562X8Q) |

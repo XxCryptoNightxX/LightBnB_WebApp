@@ -61,6 +61,25 @@ test('LightBnB workflows with PostgreSQL', { skip: !process.env.TEST_DATABASE_UR
     await call('/api/properties?start_date=2028-02-31&end_date=2028-03-05', 400);
   });
 
+  await t.test('the expanded catalog has one listing per city and serves its local photos', async () => {
+    const { properties } = await call('/api/properties', 200);
+    assert.deepEqual(properties.map(({ city }) => city).sort(), [
+      'Canmore', 'Halifax', 'Kelowna', 'Montreal', 'Ottawa', 'Quebec City',
+      "St. John's", 'Tofino', 'Toronto', 'Vancouver', 'Victoria',
+    ]);
+
+    const photos = properties.map(({ thumbnail_photo_url }) => thumbnail_photo_url)
+      .filter((url) => url.startsWith('/images/destinations/'));
+    assert.equal(new Set(photos).size, 8);
+    await Promise.all(photos.map(async (url) => {
+      const response = await fetch(base + url, { method: 'HEAD' });
+      assert.equal(response.status, 200, url);
+      assert.equal(response.headers.get('content-type'), 'image/webp', url);
+    }));
+    const filtered = await call('/api/properties?city=Tofino', 200);
+    assert.deepEqual(filtered.properties.map(({ title }) => title), ['Cedarline Cabin']);
+  });
+
   await t.test('accounts and owner-scoped listing creation', async () => {
     await call('/api/properties', 401, { body: listing });
     const password = 'course-passphrase';
