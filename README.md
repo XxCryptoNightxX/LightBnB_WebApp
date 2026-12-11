@@ -2,7 +2,7 @@
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-725900?style=flat-square&logo=javascript&logoColor=white) ![Node.js](https://img.shields.io/badge/Node.js-316A32?style=flat-square&logo=nodedotjs&logoColor=white) ![Express](https://img.shields.io/badge/Express-414141?style=flat-square&logo=express&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?style=flat-square&logo=postgresql&logoColor=white) ![jQuery](https://img.shields.io/badge/jQuery-0769AD?style=flat-square&logo=jquery&logoColor=white) ![HTML](https://img.shields.io/badge/HTML-B63F24?style=flat-square&logo=html5&logoColor=white) ![CSS](https://img.shields.io/badge/CSS-2653A2?style=flat-square&logo=css&logoColor=white)
 
-Build a vacation-rental app with PostgreSQL, Express, and jQuery. Start with four related tables and five SQL exercises, then use your queries in an app where a guest can find a stay, book it, and leave a rating after checkout.
+Build a vacation-rental app where guests can find, book, and review stays. Start with four related tables and five practice queries, then connect the database to the app.
 
 ![LightBnB search and seeded Canadian rental listings](docs/lightbnb-preview.png)
 
