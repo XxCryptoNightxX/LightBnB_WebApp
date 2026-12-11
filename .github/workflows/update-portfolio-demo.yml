@@ -1,0 +1,13 @@
+name: Update portfolio demo
+
+on:
+  push:
+    branches: ['master']
+
+permissions: {}
+
+jobs:
+  notify:
+    uses: XxCryptoNightxX/XxCryptoNightxX/.github/workflows/notify-demo-pages.yml@3e1d713e9ef3b1b3c746c070aa3231be060dd0b6
+    secrets:
+      deploy_key: ${{ secrets.PORTFOLIO_PAGES_NOTIFY_KEY }}
