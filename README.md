@@ -1,55 +1,105 @@
 # LightBnB
 
-## Project Structure
+Build a vacation-rental app with PostgreSQL, Express, and jQuery. Start with four related tables and five SQL exercises, then use your queries in an app where a guest can find a stay, book it, and leave a rating after checkout.
 
-```
-.
-├── db
-│   ├── json
-│   └── database.js
-├── public
-│   ├── javascript
-│   │   ├── components 
-│   │   │   ├── header.js
-│   │   │   ├── login_form.js
-│   │   │   ├── new_property_form.js
-│   │   │   ├── property_listing.js
-│   │   │   ├── property_listings.js
-│   │   │   ├── search_form.js
-│   │   │   └── signup_form.js
-│   │   ├── libraries
-│   │   ├── index.js
-│   │   ├── network.js
-│   │   └── views_manager.js
-│   ├── styles
-│   │   ├── main.css
-│   │   └── main.css.map
-│   └── index.html
-├── routes
-│   ├── apiRoutes.js
-│   └── userRoutes.js
-├── styles  
-│   ├── _forms.scss
-│   ├── _header.scss
-│   ├── _property-listings.scss
-│   └── main.scss
-├── .gitignore
-├── package-lock.json
-├── package.json
-├── README.md
-└── server.js
+![LightBnB search and seeded Canadian rental listings](docs/lightbnb-preview.png)
+
+[Run locally](#run-locally) · [Build it step by step](#build-it-step-by-step) · [Test your work](#test-your-work)
+
+## Run locally
+
+You need Node.js 24+ and a running PostgreSQL server. Use a local role that can create a database and its tables. Replace `lightbnb` in the commands with your own role if needed.
+
+```sh
+git clone https://github.com/XxCryptoNightxX/LightBnB_WebApp.git
+cd LightBnB_WebApp
+npm ci
+createdb -U lightbnb lightbnb
+cp .env.example .env
 ```
 
-* `db` contains all the database interaction code.
-  * `json` is a directory that contains a bunch of dummy data in `.json` files.
-  * `database.js` is responsible for all queries to the database. It doesn't currently connect to any database, all it does is return data from `.json` files.
-* `public` contains all of the HTML, CSS, and client side JavaScript. 
-  * `index.html` is the entry point to the application. It's the only html page because this is a single page application.
-  * `javascript` contains all of the client side javascript files.
-    * `index.js` starts up the application by rendering the listings.
-    * `network.js` manages all ajax requests to the server.
-    * `views_manager.js` manages which components appear on screen.
-    * `components` contains all of the individual html components. They are all created using jQuery.
-* `routes` contains the router files which are responsible for any HTTP requests to `/users/something` or `/api/something`. 
-* `styles` contains all of the sass files. 
-* `server.js` is the entry point to the application. This connects the routes to the database.
+On PowerShell, use `Copy-Item .env.example .env`. Edit `DATABASE_URL` with your local role, password, host, port, and database. URL-encode special characters in the password.
+
+```sh
+npm run db:setup
+npm start
+```
+
+Open [LightBnB on port 3007](http://127.0.0.1:3007/). The seed adds three stays and can be run again without duplicating them. Create an account in the browser to host or book.
+
+## Build it step by step
+
+### 1. Trace a listing through the starter
+
+Follow one listing from the jQuery browser request through the Express API into the original JSON-backed database module. Keep that separation when you replace JSON with PostgreSQL. [Official starter and project structure](https://github.com/lighthouse-labs/LightBnB_WebApp#readme)
+
+**Checkpoint.** Locate the browser request and the server route that answers it.
+
+### 2. Draw the relationships and create the tables
+
+Add [the schema](db/schema.sql) with an identity key for each table and foreign keys for the relationships below. Use PostgreSQL `date` columns for stays and integer cents for money.
+
+```mermaid
+erDiagram
+    USERS ||--o{ PROPERTIES : hosts
+    USERS ||--o{ RESERVATIONS : books
+    PROPERTIES ||--o{ RESERVATIONS : receives
+    RESERVATIONS ||--o| PROPERTY_REVIEWS : earns
+```
+
+**Checkpoint.** PostgreSQL rejects a missing guest or listing and a checkout date on or before check-in.
+
+### 3. Load seed data and work through five SQL questions
+
+Load [the seed](db/seed.sql). Try each query before comparing with [the exercise file](db/exercises.sql).
+
+| # | Query | Expected result from a fresh seed |
+| --- | --- | --- |
+| 1 | Find an account by normalized email | One sample guest |
+| 2 | Calculate the average duration of completed stays | 3 nights |
+| 3 | Find listings and ratings in Halifax | Harbour House, rated 5 |
+| 4 | Rank cities by completed stays | Canmore, Halifax, and Victoria have one each |
+| 5 | Find one guest’s reservations and ratings | Three completed stays with ratings |
+
+```sh
+psql -U lightbnb -h 127.0.0.1 -d lightbnb -v ON_ERROR_STOP=1 -f db/exercises.sql
+```
+
+### 4. Replace JSON with PostgreSQL
+
+In [the data adapter](db/database.js), create a pool and pass query values separately from SQL. Start with `GET /api/properties`. Add city, price, and rating filters, then exclude bookings that overlap the requested dates. Allow checkout and check-in on the same day for consecutive reservations.
+
+**Checkpoint.** Search Halifax with a $200 nightly maximum. The seeded result is Harbour House.
+
+### 5. Add account and booking workflows
+
+Connect [the account routes](routes/userRoutes.js) to user records. Verify password hashes in the server and take the owner or guest ID from the signed session. In [the API routes](routes/apiRoutes.js), validate submitted inputs. Lock the listing row before checking availability and creating the reservation. Save its nightly rate so the trip total stays consistent.
+
+**Checkpoint.** Create two accounts. Publish from one and book from the other. Open **My trips** in each account to verify the reservation is visible only to the guest.
+
+### 6. Connect the screens and verify the complete flow
+
+Use [the request helper](public/javascript/network.js) and [jQuery client](public/javascript/index.js) to render search results, account forms, and trips. Try an empty search, an overlapping booking, and cancellation. Check that the cancelled dates become available again. A guest can leave one rating after a completed stay.
+
+> [!TIP]
+> The tests create a completed reservation so you can verify reviews without changing your development data.
+
+## Test your work
+
+Create a separate PostgreSQL test database and set `TEST_DATABASE_URL` in `.env` to its connection URL.
+
+```sh
+createdb -U lightbnb lightbnb_test
+npm test
+```
+
+[The integration suite](test/lightbnb.test.js) creates an isolated schema and checks seeds, filters, accounts, concurrent bookings, cancellation, and ratings. It skips when `TEST_DATABASE_URL` is unset.
+
+## Course sources
+
+This guide reconstructs the coursework from the official starter and the shared sequence in the public references. The booking and review flows are implemented in this fork.
+
+- [Lighthouse Labs LightBnB starter](https://github.com/lighthouse-labs/LightBnB_WebApp)
+- [Natalia Yuzhakova’s LightBnB coursework](https://github.com/yuzhakova/LightBnB)
+- [Ian Dodds’s LightBnB coursework](https://github.com/imdodds/LightBnB)
+- [Andy Lindsay’s Web Immersive lectures](https://github.com/andydlindsay/lectures#web-immersive-lectures), especially Week 5 SQL and database design
