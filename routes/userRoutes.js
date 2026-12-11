@@ -1,80 +1,64 @@
-const express = require("express");
-const bcrypt = require("bcrypt");
-const database = require("../db/database");
+const express = require('express');
+const { randomBytes, scrypt, timingSafeEqual } = require('node:crypto');
+const { promisify } = require('node:util');
+const deriveKey = promisify(scrypt);
+const missingAccountHash = '0'.repeat(32) + ':' + '0'.repeat(128);
 
-const router = express.Router();
+function credentials(body) {
+  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const password = typeof body?.password === 'string' ? body.password : '';
+  return { email, password };
+}
 
-// Create a new user
-router.post("/", (req, res) => {
-  const user = req.body;
-  user.password = bcrypt.hashSync(user.password, 12);
-  database
-    .addUser(user)
-    .then((user) => {
-      if (!user) {
-        return res.send({ error: "error" });
-      }
-
-      req.session.userId = user.id;
-      res.send("🤗");
-    })
-    .catch((e) => res.send(e));
-});
-
-// Log a user in
-router.post("/login", (req, res) => {
-  const email = req.body.email;
-  const password = req.body.password;
-
-  database.getUserWithEmail(email).then((user) => {
-    if (!user) {
-      return res.send({ error: "no user with that id" });
+function userRoutes(database) {
+  const router = express.Router();
+  router.post('/', async (req, res) => {
+    const { email, password } = credentials(req.body);
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    if (!name || name.length > 80 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+        password.length < 10 || password.length > 128) {
+      return res.status(400).json({ error: 'Enter a name, valid email, and password of 10 to 128 characters.' });
     }
 
-    if (!bcrypt.compareSync(password, user.password)) {
-      return res.send({ error: "error" });
-    }
-
-    req.session.userId = user.id;
-    res.send({
-      user: {
-        name: user.name,
-        email: user.email,
-        id: user.id,
-      },
-    });
+    const salt = randomBytes(16).toString('hex');
+    const key = await deriveKey(password, salt, 64);
+    const user = await database.addUser(name, email, salt + ':' + key.toString('hex'));
+    if (!user) return res.status(409).json({ error: 'An account already uses that email.' });
+    req.session = { userId: user.id };
+    res.status(201).json({ user });
   });
-});
 
-// Log a user out
-router.post("/logout", (req, res) => {
-  req.session.userId = null;
-  res.send({});
-});
+  router.post('/login', async (req, res) => {
+    const { email, password } = credentials(req.body);
+    if (!email || email.length > 254 || !password || password.length > 128) {
+      return res.status(400).json({ error: 'Enter your email and password.' });
+    }
 
-// Return information about the current user (based on cookie value)
-router.get("/me", (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    return res.send({ message: "not logged in" });
-  }
+    const account = await database.getUserWithEmail(email);
+    const encoded = account?.password_hash ?? '';
+    const enabled = /^[a-f0-9]{32}:[a-f0-9]{128}$/.test(encoded);
+    const [salt, expected] = (enabled ? encoded : missingAccountHash).split(':');
+    const key = await deriveKey(password, salt, 64);
+    if (!timingSafeEqual(key, Buffer.from(expected, 'hex')) || !enabled) {
+      return res.status(401).json({ error: 'Email or password is incorrect.' });
+    }
 
-  database
-    .getUserWithId(userId)
-    .then((user) => {
-      if (!user) {
-        return res.send({ error: "no user with that id" });
-      }
+    const { id, name } = account;
+    req.session = { userId: id };
+    res.json({ user: { id, name, email } });
+  });
 
-      res.send({
-        user: {
-          name: user.name,
-          email: user.email,
-          id: userId,
-        },
-      });
-    })
-    .catch((e) => res.send(e));
-});
+  router.post('/logout', (req, res) => {
+    req.session = null;
+    res.json({ user: null });
+  });
 
-module.exports = router;
+  router.get('/me', async (req, res) => {
+    const user = req.session?.userId ? await database.getUserWithId(req.session.userId) : null;
+    res.json({ user: user ?? null });
+  });
+
+  return router;
+}
+
+module.exports = { userRoutes };

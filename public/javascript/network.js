@@ -1,54 +1,5 @@
-function getMyDetails() {
-  console.log("getMyDetails");
-  return $.ajax({
-    url: "/users/me",
-  });
-}
-
-function logOut() {
-  return $.ajax({
-    method: "POST",
-    url: "/users/logout",
-  })
-}
-
-function logIn(data) {
-  return $.ajax({
-    method: "POST",
-    url: "/users/login",
-    data
-  });
-}
-
-function signUp(data) {
-  return $.ajax({
-    method: "POST",
-    url: "/users",
-    data
-  });
-}
-
-function getAllListings(params) {
-  let url = "/api/properties";
-  if (params) {
-    url += "?" + params;
-  }
-  return $.ajax({
-    url,
-  });
-}
-
-function getAllReservations() {
-  let url = "/api/reservations";
-  return $.ajax({
-    url,
-  });
-}
-
-const submitProperty = function(data) {
-  return $.ajax({
-    method: "POST",
-    url: "/api/properties",
-    data,
-  });
-}
+window.request = (url, { method = 'GET', data } = {}) => new Promise((resolve, reject) => {
+  $.ajax({ url, method, data, dataType: 'json' })
+    .done(resolve)
+    .fail(xhr => reject(new Error(xhr.responseJSON?.error ?? 'Could not connect to LightBnB.')));
+});

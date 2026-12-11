@@ -1,37 +1,90 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="ie=edge">
-
-  <link rel="stylesheet" href="styles/main.css">
-
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LightBnB</title>
+  <link rel="stylesheet" href="/styles/main.css">
+  <script defer src="/vendor/jquery.js"></script>
+  <script defer src="/javascript/network.js"></script>
+  <script defer src="/javascript/index.js"></script>
 </head>
-
 <body>
-  <header id="page-header" class="page-header"></header>
-
-  <main id="main-content"></main>
-
-  <!-- load our scripts after the rest of the DOM gets loaded -->
-  <script src="javascript/libraries/jquery-3.4.0.min.js"></script>
-  <script src="javascript/libraries/addressfield/jquery.addressfield.min.js"></script>
-  <script src="javascript/libraries/moment.js"></script>
-
-  <script src="javascript/network.js"></script>
-  <script src="javascript/views_manager.js"></script>
-  <script src="javascript/index.js"></script>
-
-  <script src="javascript/components/header.js"></script>
-  <script src="javascript/components/login_form.js"></script>
-  <script src="javascript/components/new_property_form.js"></script>
-  <script src="javascript/components/property_listing.js"></script>
-  <script src="javascript/components/property_listings.js"></script>
-  <script src="javascript/components/search_form.js"></script>
-  <script src="javascript/components/signup_form.js"></script>
+  <header class="site-header">
+    <div class="shell header-content">
+      <button class="wordmark" data-view="explore">LightBnB</button>
+      <nav aria-label="Main navigation">
+        <button data-view="trips" data-account hidden>My trips</button>
+        <button data-view="host" data-account hidden>Host a stay</button>
+        <button data-view="login" data-anonymous>Sign in</button>
+        <button data-view="signup" data-anonymous>Create account</button>
+        <button id="sign-out" data-account hidden>Sign out</button>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <p id="feedback" role="status" hidden></p>
+    <section id="explore" aria-labelledby="explore-title">
+      <div class="hero">
+        <h1 id="explore-title" tabindex="-1">Find your next stay</h1>
+        <p>Browse places to stay in Canada and book directly in this course demo.</p>
+      </div>
+      <form id="search" class="search panel">
+        <label>City <input name="city" placeholder="e.g. Halifax" maxlength="80"></label>
+        <label>Minimum CAD <input name="minimum_price_per_night" type="number" min="0" max="100000" step=".01"></label>
+        <label>Maximum CAD <input name="maximum_price_per_night" type="number" min="0" max="100000" step=".01"></label>
+        <label>Minimum rating <input name="minimum_rating" type="number" min="0" max="5" step=".1"></label>
+        <label>Check-in <input name="start_date" type="date"></label>
+        <label>Checkout <input name="end_date" type="date"></label>
+        <div class="actions"><button class="primary">Search</button><button type="reset">Reset</button></div>
+      </form>
+      <h2>Available listings</h2>
+      <p id="listing-count" aria-live="polite"></p>
+      <div id="listings" class="cards"></div>
+    </section>
+    <section id="login" class="panel form-page" hidden>
+      <h1 tabindex="-1">Sign in</h1>
+      <form data-action="/users/login">
+        <label>Email <input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+        <label>Password <input type="password" name="password" autocomplete="current-password" required maxlength="128"></label>
+        <button class="primary">Sign in</button>
+      </form>
+      <button data-view="signup">Create an account</button>
+    </section>
+    <section id="signup" class="panel form-page" hidden>
+      <h1 tabindex="-1">Create an account</h1>
+      <form data-action="/users">
+        <label>Name <input name="name" autocomplete="name" required maxlength="80"></label>
+        <label>Email <input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+        <label>Password <input type="password" name="password" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+        <button class="primary">Create account</button>
+      </form>
+      <button data-view="login">Already registered? Sign in</button>
+    </section>
+    <section id="host" class="panel form-page" hidden>
+      <h1 tabindex="-1">Host a stay</h1>
+      <form id="host-form">
+        <label>Listing title <input name="title" required maxlength="100"></label>
+        <label>Description <textarea name="description" required maxlength="1000" rows="3"></textarea></label>
+        <div class="fields">
+          <label>Nightly price (CAD) <input name="cost_per_night" type="number" min="1" max="100000" step=".01" required></label>
+          <label>Bedrooms <input name="number_of_bedrooms" type="number" min="0" max="50" value="1" required></label>
+          <label>Bathrooms <input name="number_of_bathrooms" type="number" min="0" max="50" value="1" required></label>
+          <label>Parking spaces <input name="parking_spaces" type="number" min="0" max="50" value="0" required></label>
+          <label>Street <input name="street" maxlength="120" required></label>
+          <label>City <input name="city" maxlength="80" required></label>
+          <label>Province or region <input name="province" maxlength="80" required></label>
+          <label>Postal code <input name="post_code" maxlength="20" required></label>
+          <label>Country <input name="country" value="Canada" maxlength="80" required></label>
+        </div>
+        <label>Photo URL (optional) <input name="thumbnail_photo_url" type="url" placeholder="https://…" maxlength="2048"></label>
+        <button class="primary">Publish listing</button>
+      </form>
+    </section>
+    <section id="trips" hidden>
+      <h1 tabindex="-1">My trips</h1>
+      <div id="trip-list" class="cards"></div>
+    </section>
+  </main>
 </body>
-
 </html>

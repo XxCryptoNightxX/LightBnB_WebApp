@@ -1,89 +1,117 @@
-const properties = require("./json/properties.json");
-const users = require("./json/users.json");
+const { Pool } = require('pg');
 
-/// Users
+const ratings = `LEFT JOIN LATERAL (
+  SELECT round(avg(review.rating), 1)::float AS average_rating
+  FROM property_reviews review
+  JOIN reservations stay ON stay.id = review.reservation_id
+  WHERE stay.property_id = p.id
+) scores ON true`;
 
-/**
- * Get a single user from the database given their email.
- * @param {String} email The email of the user.
- * @return {Promise<{}>} A promise to the user.
- */
-const getUserWithEmail = function (email) {
-  let resolvedUser = null;
-  for (const userId in users) {
-    const user = users[userId];
-    if (user && user.email.toLowerCase() === email.toLowerCase()) {
-      resolvedUser = user;
-    }
-  }
-  return Promise.resolve(resolvedUser);
-};
+function createDatabase(pool = new Pool({ connectionString: process.env.DATABASE_URL })) {
+  const query = (sql, values) => pool.query(sql, values).then(result => result.rows);
+  const first = (sql, values) => query(sql, values).then(rows => rows[0]);
 
-/**
- * Get a single user from the database given their id.
- * @param {string} id The id of the user.
- * @return {Promise<{}>} A promise to the user.
- */
-const getUserWithId = function (id) {
-  return Promise.resolve(users[id]);
-};
+  return {
+    getUserWithEmail: email => first('SELECT id, name, email, password_hash FROM users WHERE email = $1', [email]),
+    getUserWithId: id => first('SELECT id, name, email FROM users WHERE id = $1', [id]),
+    addUser: (name, email, passwordHash) => first(
+      'INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING RETURNING id, name, email',
+      [name, email, passwordHash]
+    ),
 
-/**
- * Add a new user to the database.
- * @param {{name: string, password: string, email: string}} user
- * @return {Promise<{}>} A promise to the user.
- */
-const addUser = function (user) {
-  const userId = Object.keys(users).length + 1;
-  user.id = userId;
-  users[userId] = user;
-  return Promise.resolve(user);
-};
+    getAllProperties({ city = '', minimum = 0, maximum = 10000000, rating = 0, start = null, end = null } = {}) {
+      return query(`
+        SELECT p.id, p.title, p.description, p.thumbnail_photo_url, p.city, p.province, p.country,
+          p.cost_per_night, p.number_of_bedrooms, p.number_of_bathrooms, p.parking_spaces,
+          scores.average_rating
+        FROM properties p
+        ${ratings}
+        WHERE p.active
+          AND strpos(lower(p.city), lower($1)) > 0
+          AND p.cost_per_night BETWEEN $2 AND $3
+          AND ($4 = 0 OR scores.average_rating >= $4)
+          AND ($5::date IS NULL OR NOT EXISTS (
+            SELECT 1 FROM reservations booked
+            WHERE booked.property_id = p.id AND booked.cancelled_at IS NULL
+              AND booked.start_date < $6::date AND booked.end_date > $5::date
+          ))
+        ORDER BY p.id DESC LIMIT 20`, [city, minimum, maximum, rating, start, end]);
+    },
 
-/// Reservations
+    addProperty(ownerId, property) {
+      return first(`
+        INSERT INTO properties (owner_id, title, description, thumbnail_photo_url, cost_per_night,
+          number_of_bedrooms, number_of_bathrooms, parking_spaces, country, street, city, province, post_code)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        RETURNING id, title`, [
+        ownerId, property.title, property.description, property.photo, property.cost,
+        property.bedrooms, property.bathrooms, property.parking, property.country, property.street,
+        property.city, property.province, property.postCode,
+      ]);
+    },
 
-/**
- * Get all reservations for a single user.
- * @param {string} guest_id The id of the user.
- * @return {Promise<[{}]>} A promise to the reservations.
- */
-const getAllReservations = function (guest_id, limit = 10) {
-  return getAllProperties(null, 2);
-};
+    getAllReservations(guestId) {
+      return query(`
+        SELECT stay.id, p.title, p.city, stay.start_date::text, stay.end_date::text, stay.cost_per_night,
+          stay.end_date - stay.start_date AS nights,
+          CASE WHEN stay.cancelled_at IS NOT NULL THEN 'Cancelled'
+            WHEN stay.end_date <= CURRENT_DATE THEN 'Completed'
+            WHEN stay.start_date < CURRENT_DATE THEN 'In progress'
+            ELSE 'Upcoming' END AS status,
+          (stay.cancelled_at IS NULL AND stay.end_date <= CURRENT_DATE AND review.id IS NULL) AS can_review
+        FROM reservations stay
+        JOIN properties p ON p.id = stay.property_id
+        LEFT JOIN property_reviews review ON review.reservation_id = stay.id
+        WHERE stay.guest_id = $1 ORDER BY stay.start_date DESC, stay.id DESC`, [guestId]);
+    },
 
-/// Properties
+    async reserve(guestId, propertyId, start, end) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        // Serialize bookings for this listing. The next query sees any committed stay from a concurrent request.
+        const { rows: [property] } = await client.query(
+          'SELECT owner_id, cost_per_night FROM properties WHERE id = $1 AND active FOR UPDATE', [propertyId]
+        );
+        let reservation = null;
+        if (property && property.owner_id !== guestId) {
+          const result = await client.query(`
+            INSERT INTO reservations (property_id, guest_id, start_date, end_date, cost_per_night)
+            SELECT $1, $2, $3::date, $4::date, $5
+            WHERE $3::date >= CURRENT_DATE AND NOT EXISTS (
+              SELECT 1 FROM reservations
+              WHERE property_id = $1 AND cancelled_at IS NULL AND start_date < $4::date AND end_date > $3::date
+            )
+            RETURNING id`, [propertyId, guestId, start, end, property.cost_per_night]);
+          [reservation] = result.rows;
+        }
+        await client.query('COMMIT');
+        return reservation;
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
 
-/**
- * Get all properties.
- * @param {{}} options An object containing query options.
- * @param {*} limit The number of results to return.
- * @return {Promise<[{}]>}  A promise to the properties.
- */
-const getAllProperties = function (options, limit = 10) {
-  const limitedProperties = {};
-  for (let i = 1; i <= limit; i++) {
-    limitedProperties[i] = properties[i];
-  }
-  return Promise.resolve(limitedProperties);
-};
+    cancel(guestId, id) {
+      return first(`
+        UPDATE reservations SET cancelled_at = now()
+        WHERE id = $1 AND guest_id = $2 AND cancelled_at IS NULL AND start_date >= CURRENT_DATE
+        RETURNING id`, [id, guestId]);
+    },
 
-/**
- * Add a property to the database
- * @param {{}} property An object containing all of the property details.
- * @return {Promise<{}>} A promise to the property.
- */
-const addProperty = function (property) {
-  const propertyId = Object.keys(properties).length + 1;
-  property.id = propertyId;
-  properties[propertyId] = property;
-  return Promise.resolve(property);
-};
+    addReview(guestId, id, rating, message) {
+      return first(`
+        INSERT INTO property_reviews (reservation_id, rating, message)
+        SELECT id, $3, $4 FROM reservations
+        WHERE id = $1 AND guest_id = $2 AND cancelled_at IS NULL AND end_date <= CURRENT_DATE
+        ON CONFLICT (reservation_id) DO NOTHING RETURNING id`, [id, guestId, rating, message]);
+    },
 
-module.exports = {
-  getUserWithEmail,
-  getUserWithId,
-  addUser,
-  getAllReservations,
-  getAllProperties,
-  addProperty,
-};
+    close: () => pool.end(),
+  };
+}
+
+module.exports = { createDatabase };
