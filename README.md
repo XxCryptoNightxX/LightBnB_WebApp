@@ -1,5 +1,23 @@
 # LightBnB
 
+<!-- modernized-demo:start -->
+## Try the modernized live demo
+
+[**Open LightBnB →**](https://xxcryptonightxx.github.io/XxCryptoNightxX/lightbnb/) · [All eight demos](https://xxcryptonightxx.github.io/XxCryptoNightxX/) · [Demo source branch](https://github.com/XxCryptoNightxX/LightBnB_WebApp/tree/master)
+
+A warm travel layout for exploring Canadian stays, with clearer search controls and listing cards.
+
+- Filter stays by city, nightly price, rating, and travel dates.
+- Continue as a demo guest to book a sample stay, manage trips, or host a listing.
+- Review a completed sample trip and explore availability checks.
+
+**Try it:** Search Halifax, choose future dates for Harbour House, and find the sample booking under My trips.
+
+The hosted edition uses sample listings and browser storage. It makes no real reservation and requires no account or database setup.
+
+The live edition includes the portfolio’s responsive styling and project switcher. These additions are applied by the [portfolio build](https://github.com/XxCryptoNightxX/XxCryptoNightxX/tree/main/demos); a source-only local checkout may look different. The existing setup guide below covers the source application.
+<!-- modernized-demo:end -->
+
 ![JavaScript](https://img.shields.io/badge/JavaScript-725900?style=flat-square&logo=javascript&logoColor=white) ![Node.js](https://img.shields.io/badge/Node.js-316A32?style=flat-square&logo=nodedotjs&logoColor=white) ![Express](https://img.shields.io/badge/Express-414141?style=flat-square&logo=express&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?style=flat-square&logo=postgresql&logoColor=white) ![jQuery](https://img.shields.io/badge/jQuery-0769AD?style=flat-square&logo=jquery&logoColor=white) ![HTML](https://img.shields.io/badge/HTML-B63F24?style=flat-square&logo=html5&logoColor=white) ![CSS](https://img.shields.io/badge/CSS-2653A2?style=flat-square&logo=css&logoColor=white)
 
 Build a vacation-rental app where guests can find, book, and review stays. Start with four related tables and five practice queries, then connect the database to the app.
