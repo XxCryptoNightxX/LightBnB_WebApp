@@ -43,5 +43,6 @@ CREATE TABLE IF NOT EXISTS property_reviews (
 
 CREATE INDEX IF NOT EXISTS properties_owner_idx ON properties(owner_id);
 CREATE INDEX IF NOT EXISTS reservations_guest_idx ON reservations(guest_id, start_date);
+CREATE INDEX IF NOT EXISTS reservations_property_idx ON reservations(property_id);
 CREATE INDEX IF NOT EXISTS reservations_availability_idx ON reservations(property_id, start_date, end_date)
   WHERE cancelled_at IS NULL;
